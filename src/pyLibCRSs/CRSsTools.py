@@ -7,10 +7,12 @@
 import os
 import json
 import math
+from pathlib import Path
 
 from pyproj import CRS, Transformer, database, pyproj
 from pyproj.enums import TransformDirection
 from pyproj.exceptions import CRSError
+import pyproj.datadir
 
 from . import CRSsDefines as cd
 import numpy as np
@@ -24,6 +26,9 @@ def azimuth_plane(i_e, i_n):
 class CRSsTools:
     def __init__(self):
         self.proj_version = pyproj.__version__
+        self.epsg_version = pyproj.database.get_database_metadata(cd.PYPROJ_EPSG_VERSION_TAG)
+        self.epsg_data_dir = Path(pyproj.datadir.get_data_dir())
+        self.epsg_db_file_path = os.path.normpath(self.epsg_data_dir / "proj.db")
         self.json_data_file = None
         self.CRSs = {}
         self.CRSOperations = {}
@@ -51,6 +56,44 @@ class CRSsTools:
         self.data["CRSs_vertical_ids_by_base_crs_id"] = {}
         self.data['CRS_info_by_id'] = {}
         self.initialize()
+
+    def add_local_vertical_crs(self,
+                               local_vertical_crs_name,
+                               south, north, west, east,
+                               accuracy,
+                               geoid_file_path,
+                               crs_geo3d_epsg_code,
+                               crs_geo2d_epsg_code):
+        str_error = ''
+        if not isinstance(local_vertical_crs_name, str):
+            str_error = ('Local vertical crs name must be a string.')
+            return str_error
+        if not isinstance(south, float):
+            str_error = ('South must be a float.')
+            return str_error
+        if not isinstance(north, float):
+            str_error = ('North must be a float.')
+            return str_error
+        if not isinstance(west, float):
+            str_error = ('West must be a float.')
+            return str_error
+        if not isinstance(east, float):
+            str_error = ('East must be a float.')
+            return str_error
+        if not isinstance(geoid_file_path, str):
+            str_error = ('Geoid file path must be a string.')
+            return str_error
+        if not os.path.exists(geoid_file_path):
+            str_error = ('Not exists geoid file path:\n{}'.format(geoid_file_path))
+            return str_error
+        if not isinstance(crs_geo3d_epsg_code, int):
+            str_error = ('CRS Geo3D epsg code must be an integer.')
+            return str_error
+        if not isinstance(crs_geo2d_epsg_code, int):
+            str_error = ('CRS Geo2D epsg code must be an integer.')
+            return str_error
+
+        return str_error
 
     def arc_to_chord_correction(self,
                                 crs_id_geo2d,
@@ -753,8 +796,12 @@ class CRSsTools:
         return str_error, jacobian_matrix
 
     def initialize(self):
-        self.json_data_file = os.path.join(os.path.dirname(__file__), cd.JSON_DATA_FILE_BASE_NAME)
-        self.json_data_file += self.proj_version + ".json"
+        data_file_name = cd.JSON_DATA_FILE_BASE_NAME + cd.JSON_DATA_FILE_BASE_NAME_PROJ_VERSION_TAG
+        data_file_name += self.proj_version
+        data_file_name += cd.JSON_DATA_FILE_BASE_NAME_EPSG_DATABASE_VERSION_TAG
+        data_file_name += self.epsg_version
+        data_file_name += ".json"
+        self.json_data_file = os.path.join(os.path.dirname(__file__), data_file_name)
         self.json_data_file = os.path.normcase(self.json_data_file)
         if os.path.exists(self.json_data_file):
             with open(self.json_data_file, 'r') as data_file:
@@ -954,28 +1001,30 @@ class CRSsTools:
         self.data["CRSs_projected_ids"] = sorted(crs_list)
 
         # Vertical
-        crs_info_list = database.query_crs_info(auth_name = 'EPSG',
-                                                pj_types = "VERTICAL_CRS")
+        crs_vertical_auth_names = ['EPSG', cd.EPSG_LOCAL_VERTICAL_TAG] #no problem is not exists local
         crs_list = []
-        for info in crs_info_list:
-            crs_id = "EPSG:" + info[1]
-            crsInfo = {}
-            crsInfo["auth_name"] = info.auth_name
-            crsInfo["name"] = info.name
-            crsInfo["code"] = info.code
-            crsInfo["type"] = info.type.name
-            crsInfo["deprecated"] = "False"
-            if info.deprecated:
-                crsInfo["deprecated"] = "True"
-            crsInfo["area_of_use"] = {}
-            crsInfo["area_of_use"]["name"] = info.area_of_use.name
-            crsInfo["area_of_use"]["north"] = str(info.area_of_use.north)
-            crsInfo["area_of_use"]["south"] = str(info.area_of_use.south)
-            crsInfo["area_of_use"]["west"] = str(info.area_of_use.west)
-            crsInfo["area_of_use"]["east"] = str(info.area_of_use.east)
-            self.data['CRS_info_by_id'][crs_id] = crsInfo
-            # crs = CRS(crs_id)
-            crs_list.append(crs_id)
+        for auth_name in crs_vertical_auth_names:
+            crs_info_list = database.query_crs_info(auth_name,
+                                                    pj_types = "VERTICAL_CRS")
+            for info in crs_info_list:
+                crs_id = auth_name + ":" + info[1]
+                crsInfo = {}
+                crsInfo["auth_name"] = info.auth_name
+                crsInfo["name"] = info.name
+                crsInfo["code"] = info.code
+                crsInfo["type"] = info.type.name
+                crsInfo["deprecated"] = "False"
+                if info.deprecated:
+                    crsInfo["deprecated"] = "True"
+                crsInfo["area_of_use"] = {}
+                crsInfo["area_of_use"]["name"] = info.area_of_use.name
+                crsInfo["area_of_use"]["north"] = str(info.area_of_use.north)
+                crsInfo["area_of_use"]["south"] = str(info.area_of_use.south)
+                crsInfo["area_of_use"]["west"] = str(info.area_of_use.west)
+                crsInfo["area_of_use"]["east"] = str(info.area_of_use.east)
+                self.data['CRS_info_by_id'][crs_id] = crsInfo
+                # crs = CRS(crs_id)
+                crs_list.append(crs_id)
         # crs_list = ["EPSG:" + info[1] for info in crs_info_list]
         self.data["CRSs_vertical_ids"] = sorted(crs_list)
 
