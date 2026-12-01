@@ -84,7 +84,7 @@ class CRSsTools:
             str_error = ('Geoid file path must be a string.')
             return str_error
         if not os.path.exists(geoid_file_path):
-            str_error = ('Not exists geoid file path:\n{}'.format(geoid_file_path))
+            str_error = ('Not exists geoid file:\n{}'.format(geoid_file_path))
             return str_error
         if not isinstance(crs_geo3d_epsg_code, int):
             str_error = ('CRS Geo3D epsg code must be an integer.')
@@ -92,6 +92,18 @@ class CRSsTools:
         if not isinstance(crs_geo2d_epsg_code, int):
             str_error = ('CRS Geo2D epsg code must be an integer.')
             return str_error
+        if not self.epsg_version in cd.local_vertical_crs_template_sql_by_epsg_version:
+            str_error = ('There are no template SQL file for EPSG DB version: {}'.format(self.epsg_version))
+            return str_error
+        template_sql_file_path = cd.local_vertical_crs_template_sql_by_epsg_version
+        if not os.path.exists(template_sql_file_path):
+            str_error = ('Not exists template SQL file:\n{}'.format(template_sql_file_path))
+            return str_error
+        if not self.epsg_version in cd.local_vertical_crs_template_sql_tags_by_epsg_version:
+            str_error = ('There are no tags to replace in template SQL file for EPSG DB version: {}'
+                         .format(self.epsg_version))
+            return str_error
+        template_sql_tags = cd.local_vertical_crs_template_sql_tags_by_epsg_version[self.epsg_version]
 
         return str_error
 
