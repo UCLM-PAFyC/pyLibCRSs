@@ -8,6 +8,12 @@ import os
 import json
 import math
 from pathlib import Path
+import ctypes
+import sqlite3
+import numpy as np
+import shutil
+from datetime import datetime
+import copy
 
 from pyproj import CRS, Transformer, database, pyproj
 from pyproj.enums import TransformDirection
@@ -15,7 +21,6 @@ from pyproj.exceptions import CRSError
 import pyproj.datadir
 
 from . import CRSsDefines as cd
-import numpy as np
 
 def azimuth_plane(i_e, i_n):
     az = math.atan2(i_e, i_n)
@@ -27,8 +32,8 @@ class CRSsTools:
     def __init__(self):
         self.proj_version = pyproj.__version__
         self.epsg_version = pyproj.database.get_database_metadata(cd.PYPROJ_EPSG_VERSION_TAG)
-        self.epsg_data_dir = Path(pyproj.datadir.get_data_dir())
-        self.epsg_db_file_path = os.path.normpath(self.epsg_data_dir / "proj.db")
+        self.epsg_data_dir = pyproj.datadir.get_data_dir()
+        self.epsg_db_file_path = os.path.normpath(Path(self.epsg_data_dir) / "proj.db")
         self.json_data_file = None
         self.CRSs = {}
         self.CRSOperations = {}
@@ -63,7 +68,8 @@ class CRSsTools:
                                accuracy,
                                geoid_file_path,
                                crs_geo3d_epsg_code,
-                               crs_geo2d_epsg_code):
+                               crs_geo2d_epsg_code,
+                               do_only_one_epsg_db_backup = True):
         str_error = ''
         if not isinstance(local_vertical_crs_name, str):
             str_error = ('Local vertical crs name must be a string.')
@@ -95,7 +101,7 @@ class CRSsTools:
         if not self.epsg_version in cd.local_vertical_crs_template_sql_by_epsg_version:
             str_error = ('There are no template SQL file for EPSG DB version: {}'.format(self.epsg_version))
             return str_error
-        template_sql_file_path = cd.local_vertical_crs_template_sql_by_epsg_version
+        template_sql_file_path = cd.local_vertical_crs_template_sql_by_epsg_version[self.epsg_version]
         if not os.path.exists(template_sql_file_path):
             str_error = ('Not exists template SQL file:\n{}'.format(template_sql_file_path))
             return str_error
@@ -103,8 +109,96 @@ class CRSsTools:
             str_error = ('There are no tags to replace in template SQL file for EPSG DB version: {}'
                          .format(self.epsg_version))
             return str_error
-        template_sql_tags = cd.local_vertical_crs_template_sql_tags_by_epsg_version[self.epsg_version]
-
+        auxiliar_epsg_db_file_path = os.path.normcase(os.path.join(os.path.dirname(__file__), 'proj_aux.db'))
+        if os.path.exists(auxiliar_epsg_db_file_path):
+            os.remove(auxiliar_epsg_db_file_path)
+            if os.path.exists(auxiliar_epsg_db_file_path):
+                str_error = ('Error removing auxiliar PROJ database:\n{}'.format(auxiliar_epsg_db_file_path))
+                return str_error
+        shutil.copyfile(self.epsg_db_file_path, auxiliar_epsg_db_file_path)
+        if not os.path.exists(auxiliar_epsg_db_file_path):
+            str_error = ('Error copying auxiliar PROJ database:\n{}'.format(auxiliar_epsg_db_file_path))
+            return str_error
+        # first backup
+        epsg_db_backup_file_path = None
+        if do_only_one_epsg_db_backup:
+            epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
+                                                        + '_backup' + Path(self.epsg_db_file_path).suffix)
+        else:
+            datetime_str = datetime.now().strftime("_%Y%m%d_%H%M%S")
+            epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
+                                                        + datetime_str + Path(self.epsg_db_file_path).suffix)
+        if not os.path.exists(epsg_db_backup_file_path):
+            command = ("copy \"{}\" \"{}\"".format(self.epsg_db_file_path, epsg_db_backup_file_path))  # Replace with your command
+            ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+                                                , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+            if not os.path.exists(epsg_db_backup_file_path):
+                str_error = ('Error making backup PROJ database:\n{}'.format(epsg_db_backup_file_path))
+                return str_error
+        template_sql = None
+        try:
+            with open(template_sql_file_path, mode="r", encoding="ascii") as file:
+                template_sql = file.read()
+        except FileNotFoundError:
+            str_error = (f"Error: The file '{template_sql_file_path}' was not found.")
+            return str_error
+        except UnicodeDecodeError as e:
+            str_error = (f"Error: The file contains non-ASCII characters ({e}).")
+            return str_error
+        except PermissionError:
+            str_error = (f"Error: Permission denied to read '{file_path}'.")
+            return str_error
+        except Exception as e:
+            str_error = (f"An unexpected error occurred: {e}")
+            return str_error
+        db_cursor = None
+        try:
+            with sqlite3.connect(epsg_db_backup_file_path) as conn:
+                db_cursor = conn.cursor()
+        except sqlite3.Error as e:
+            str_error = ('Database error:\n{}'.format(e))
+            return str_error
+        template_sql_tags = copy.deepcopy(cd.local_vertical_crs_template_sql_tags_by_epsg_version[self.epsg_version])
+        for tag in template_sql_tags:
+            sql = template_sql_tags[tag]['sql_get_value']
+            if sql is None:
+                continue
+            try:
+                db_cursor.execute(sql)
+            except sqlite3.Error as e:
+                str_error = ('Executing sql:\n{}\nDatabase error:\n{}'.format(sql, e))
+                return str_error
+            rows = db_cursor.fetchall()  # También puedes usar fetchone() o iterar sobre cursor
+            value = rows[0][0]
+            if value is not None:
+                value = str(int(value) + 1)
+                template_sql_tags[tag]['value'] = value
+        for tag in template_sql_tags:
+            value = template_sql_tags[tag]['value']
+            if value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_AUTH_NAME_TAG:
+                value = cd.EPSG_DB_LVCRS_TAG
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_NAME_TAG:
+                value = local_vertical_crs_name
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_DATE_TAG:
+                value = datetime.now().strftime("%Y-%m-%d")
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MIN_LAT_TAG:
+                value = ('{:.9f}'.format(south))
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MAX_LAT_TAG:
+                value = ('{:.9f}'.format(north))
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MIN_LON_TAG:
+                value = ('{:.9f}'.format(west))
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MAX_LON_TAG:
+                value = ('{:.9f}'.format(east))
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_ACCURACY_TAG:
+                value = ('{:.3f}'.format(accuracy))
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEOID_FILE_NAME_TAG:
+                value = geoid_file_path
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO3D_EPSG_CODE_TAG:
+                value = str(crs_geo3d_epsg_code)
+            elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG:
+                value = str(crs_geo2d_epsg_code)
+            template_sql = template_sql.replace(tag, value)
+        yo = 1
         return str_error
 
     def arc_to_chord_correction(self,

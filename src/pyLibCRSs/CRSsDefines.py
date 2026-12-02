@@ -97,7 +97,7 @@ local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_AUTH_NAME_TAG] =
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_AUTH_NAME_TAG]['value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_AUTH_NAME_TAG]['sql_get_value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_CODE_TAG]['value'] = None
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_CODE_FIRST_VALUE
 sql_get_vertical_datum_code = ('select max(code) from vertical_datum where auth_name = \'{}\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_CODE_TAG]['sql_get_value'] = sql_get_vertical_datum_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_NAME_TAG] = {}
@@ -107,11 +107,11 @@ local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_DATE
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_DATE_TAG]['value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_DATUM_DATE_TAG]['sql_get_value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_CODE_TAG]['value'] = None
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_CODE_FIRST_VALUE
 sql_get_vertical_crs_code = ('select max(code) from vertical_crs where auth_name = \'{}\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_CODE_TAG]['sql_get_value'] = sql_get_vertical_crs_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_CODE_TAG]['value'] = None
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_CODE_FIRST_VALUE
 sql_get_extent_code = ('select max(code) from extent where auth_name = \'{}\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_CODE_TAG]['sql_get_value'] = sql_get_extent_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MIN_LAT_TAG] = {}
@@ -127,15 +127,15 @@ local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MAX
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MAX_LON_TAG]['value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_EXTENT_MAX_LON_TAG]['sql_get_value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_SCOPE_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_SCOPE_CODE_TAG]['value'] = None
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_SCOPE_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_SCOPE_CODE_FIRST_VALUE
 sql_get_scope_code = ('select max(code) from scope where auth_name = \'{}\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_SCOPE_CODE_TAG]['sql_get_value'] = sql_get_scope_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_VERTICAL_CRS_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_VERTICAL_CRS_CODE_TAG]['value'] = None
-sql_get_usage_vertical_crs_code = ('select max(code) from scope where auth_name = \'{}\' and object_table_name = \'vertical_crs\''.format(EPSG_DB_LVCRS_TAG))
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_VERTICAL_CRS_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_FIRST_VALUE
+sql_get_usage_vertical_crs_code = ('select max(code) from usage where auth_name = \'{}\' and object_table_name = \'vertical_crs\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_VERTICAL_CRS_CODE_TAG]['sql_get_value'] = sql_get_usage_vertical_crs_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GRID_TRANSFORMATION_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GRID_TRANSFORMATION_CODE_TAG]['value'] = None
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GRID_TRANSFORMATION_CODE_TAG]['value'] = EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GRID_TRANSFORMATION_CODE_FIRST_VALUE
 sql_get_grid_transformation_code = ('select max(code) from grid_transformation where auth_name = \'{}\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GRID_TRANSFORMATION_CODE_TAG]['sql_get_value'] = sql_get_grid_transformation_code
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO3D_EPSG_CODE_TAG] = {}
@@ -151,7 +151,7 @@ local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG]['value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG]['sql_get_value'] = None
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG] = {}
-local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['value'] = None
-sql_get_usage_grid_transformation_code = ('select max(code) from scope where auth_name = \'{}\' and object_table_name = \'grid_transformation\''.format(EPSG_DB_LVCRS_TAG))
+local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['value'] = str(int(EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_FIRST_VALUE) + 1)
+sql_get_usage_grid_transformation_code = ('select max(code) from usage where auth_name = \'{}\' and object_table_name = \'grid_transformation\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['sql_get_value'] = sql_get_usage_grid_transformation_code
 local_vertical_crs_template_sql_tags_by_epsg_version['v12.013'] = local_vertical_crs_template_sql_tags
