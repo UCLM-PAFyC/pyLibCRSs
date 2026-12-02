@@ -153,7 +153,7 @@ class CRSsTools:
             return str_error
         db_cursor = None
         try:
-            with sqlite3.connect(epsg_db_backup_file_path) as conn:
+            with sqlite3.connect(auxiliar_epsg_db_file_path) as conn:
                 db_cursor = conn.cursor()
         except sqlite3.Error as e:
             str_error = ('Database error:\n{}'.format(e))
@@ -198,7 +198,22 @@ class CRSsTools:
             elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG:
                 value = str(crs_geo2d_epsg_code)
             template_sql = template_sql.replace(tag, value)
-        yo = 1
+        try:
+            db_cursor.executescript(template_sql)
+        except sqlite3.Error as e:
+            str_error = ('Executing sql:\n{}\nDatabase error:\n{}'.format(template_sql, e))
+            return str_error
+        try:
+            conn.commit()
+        except sqlite3.Error as e:
+            str_error = ('Commiting sql:\n{}\nDatabase error:\n{}'.format(template_sql, e))
+            return str_error
+        try:
+            conn.close()
+        except sqlite3.Error as e:
+            str_error = ('Closing database error:\n{}'.format(e))
+            return str_error
+
         return str_error
 
     def arc_to_chord_correction(self,
