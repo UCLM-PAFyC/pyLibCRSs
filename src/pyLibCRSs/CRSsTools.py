@@ -123,7 +123,7 @@ class CRSsTools:
         epsg_db_backup_file_path = None
         if do_only_one_epsg_db_backup:
             epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
-                                                        + '_backup' + Path(self.epsg_db_file_path).suffix)
+                                                        + '_original' + Path(self.epsg_db_file_path).suffix)
         else:
             datetime_str = datetime.now().strftime("_%Y%m%d_%H%M%S")
             epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
@@ -213,7 +213,6 @@ class CRSsTools:
         except sqlite3.Error as e:
             str_error = ('Closing database error:\n{}'.format(e))
             return str_error
-
         return str_error
 
     def arc_to_chord_correction(self,
