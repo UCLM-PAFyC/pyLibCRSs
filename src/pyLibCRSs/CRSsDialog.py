@@ -59,7 +59,7 @@ class CRSsDialog(QDialog):
             return
         crs_projected_id = self.crsProjectedLineEdit.text()
         if not crs_projected_id:
-            str_error = ('Select Vertical CRS')
+            str_error = ('Select Projected CRS')
             Tools.error_msg(str_error)
             return
         crs_vertical_id = self.crsVerticalLineEdit.text()
@@ -172,6 +172,7 @@ class CRSsDialog(QDialog):
         # self.crsSearchTextLineEdit.setText(gd.GEODETIC_2D_CRS_TEXT_DEFAULT)
         # self.update_crs_tree('')
         self.crsTreeWidget.expandAll()
+        self.acceptPushButton.clicked.connect(self.accept)
 
     def show_crs_details(self):
         selectedItems = self.crsTreeWidget.selectedItems()
@@ -205,6 +206,12 @@ class CRSsDialog(QDialog):
         text = self.crsSearchTextLineEdit.text()
         self.update_crs_tree(text)
         return
+
+    def is_valid(self):
+        if (self.crs_geo3d_id is None or self.crs_geo2d_id is None
+                or self.crs_ecef_id is None or self.crs_projected_id is None or self.crs_vertical_id is None):
+            return False
+        return True
 
     def update_crs_tree(self, text):
         if not text:
