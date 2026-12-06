@@ -27,11 +27,11 @@ class CRSsDialog(QDialog):
         self.crs_ecef_ids = []
         self.crs_projected_ids = []
         self.crs_vertical_ids = []
-        self.crs_geo2d_id = None
-        self.crs_geo3d_id = None
-        self.crs_ecef_id = None
-        self.crs_projected_id = None
-        self.crs_vertical_id = None
+        self.crs_geo3d_id = cd.CRS_GEODETIC_3D_DEFAULT
+        self.crs_geo2d_id = cd.CRS_GEODETIC_2D_DEFAULT
+        self.crs_ecef_id = cd.CRS_ECEF_DEFAULT
+        self.crs_projected_id = cd.CRS_PROJECTED_DEFAULT
+        self.crs_vertical_id = cd.CRS_VERTICAL_DEFAULT
         self.active_crs_line_edit_widget = None
         self.is_accepted = False
         self.initialize(title)
@@ -80,6 +80,9 @@ class CRSsDialog(QDialog):
         #     self.crs_id += ('+' + str(crs_vertical_epsg_code))
         self.is_accepted = True
         super().accept()
+
+    def get_is_accepted(self):
+        return self.is_accepted
 
     def initialize(self, title):
         if self.crs_geo2d_id is not None:
@@ -206,12 +209,6 @@ class CRSsDialog(QDialog):
         text = self.crsSearchTextLineEdit.text()
         self.update_crs_tree(text)
         return
-
-    def is_valid(self):
-        if (self.crs_geo3d_id is None or self.crs_geo2d_id is None
-                or self.crs_ecef_id is None or self.crs_projected_id is None or self.crs_vertical_id is None):
-            return False
-        return True
 
     def update_crs_tree(self, text):
         if not text:
