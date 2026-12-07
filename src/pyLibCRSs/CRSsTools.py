@@ -915,18 +915,21 @@ class CRSsTools:
                 jacobian_matrix[pos_target_coordinate][pos_source_coordinate] = partial
         return str_error, jacobian_matrix
 
-    def get_point_ellipsoid_radius(self, crs_id, fc, sc, azimuth):
+    def get_point_ellipsoid_euler_radius(self, crs_id, fc, sc, azimuth):
         str_error = ''
         azimuth_rad = azimuth * math.pi / 180.
         radius = None
-        ellipsoid = self.get_ellipsoid(crs_id)
+        str_error, ellipsoid = self.get_ellipsoid(crs_id)
+        if str_error:
+            return str_error, radius
         a = ellipsoid.a
         b = ellipsoid.b
         e2 = ellipsoid.es
         e12 = (a ** 2 - b ** 2.) / (a ** 2)
         e22 = (a ** 2 - b ** 2.) / (b ** 2)
-        str_error, crs_geo2d_id = self.get_crs_geo2d_for_crs(crs_id)
-        if str_error:
+        crs_geo2d_id = self.get_crs_geo2d_for_crs(crs_id)
+        if crs_geo2d_id is None:
+            str_error = ('Not found Geodetic 2D CRS for crs: {}'.format(crs_id))
             return str_error, radius
         latitude = sc
         if crs_id != crs_geo2d_id:
@@ -934,14 +937,71 @@ class CRSsTools:
             str_error = self.operation(crs_id, crs_geo2d_id, target_coordinates)
             if str_error:
                 return str_error, radius
+            latitude = target_coordinates[0][1]
         latitude_rad = latitude * math.pi / 180.
         s_latitude = math.sin(latitude_rad)
-        # c_latitude = math.cos(latitude)
         rho = a * (1. - e2) / ((1. - e2 * s_latitude ** 2.) ** (3. / 2.))
         nu= a / ((1. - e2 * s_latitude ** 2.) ** (1. / 2.))
         s_azimuth = math.sin(azimuth_rad)
         c_azimuth = math.cos(azimuth_rad)
         radius = rho * nu /(rho * s_azimuth ** 2. + nu * c_azimuth ** 2.)
+        return str_error, radius
+
+    def get_point_ellipsoid_meridian_radius(self, crs_id, fc, sc):
+        str_error = ''
+        radius = None
+        str_error, ellipsoid = self.get_ellipsoid(crs_id)
+        if str_error:
+            return str_error, radius
+        a = ellipsoid.a
+        b = ellipsoid.b
+        e2 = ellipsoid.es
+        e12 = (a ** 2 - b ** 2.) / (a ** 2)
+        e22 = (a ** 2 - b ** 2.) / (b ** 2)
+        crs_geo2d_id = self.get_crs_geo2d_for_crs(crs_id)
+        if crs_geo2d_id is None:
+            str_error = ('Not found Geodetic 2D CRS for crs: {}'.format(crs_id))
+            return str_error, radius
+        latitude = sc
+        if crs_id != crs_geo2d_id:
+            target_coordinates = [[fc, sc, 0.]]
+            str_error = self.operation(crs_id, crs_geo2d_id, target_coordinates)
+            if str_error:
+                return str_error, radius
+            latitude = target_coordinates[0][1]
+        latitude_rad = latitude * math.pi / 180.
+        s_latitude = math.sin(latitude_rad)
+        rho = a * (1. - e2) / ((1. - e2 * s_latitude ** 2.) ** (3. / 2.))
+        radius = rho
+        return str_error, radius
+
+    def get_point_ellipsoid_parallel_radius(self, crs_id, fc, sc):
+        str_error = ''
+        radius = None
+        str_error, ellipsoid = self.get_ellipsoid(crs_id)
+        if str_error:
+            return str_error, radius
+        a = ellipsoid.a
+        b = ellipsoid.b
+        e2 = ellipsoid.es
+        e12 = (a ** 2 - b ** 2.) / (a ** 2)
+        e22 = (a ** 2 - b ** 2.) / (b ** 2)
+        crs_geo2d_id = self.get_crs_geo2d_for_crs(crs_id)
+        if crs_geo2d_id is None:
+            str_error = ('Not found Geodetic 2D CRS for crs: {}'.format(crs_id))
+            return str_error, radius
+        latitude = sc
+        if crs_id != crs_geo2d_id:
+            target_coordinates = [[fc, sc, 0.]]
+            str_error = self.operation(crs_id, crs_geo2d_id, target_coordinates)
+            if str_error:
+                return str_error, radius
+            latitude = target_coordinates[0][1]
+        latitude_rad = latitude * math.pi / 180.
+        s_latitude = math.sin(latitude_rad)
+        c_latitude = math.cos(latitude_rad)
+        nu = a / ((1. - e2 * s_latitude ** 2.) ** (1. / 2.))
+        radius = nu * c_latitude
         return str_error, radius
 
     def initialize(self):
