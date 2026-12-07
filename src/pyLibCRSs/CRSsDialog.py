@@ -27,11 +27,16 @@ class CRSsDialog(QDialog):
         self.crs_ecef_ids = []
         self.crs_projected_ids = []
         self.crs_vertical_ids = []
-        self.crs_geo3d_id = cd.CRS_GEODETIC_3D_DEFAULT
-        self.crs_geo2d_id = cd.CRS_GEODETIC_2D_DEFAULT
-        self.crs_ecef_id = cd.CRS_ECEF_DEFAULT
-        self.crs_projected_id = cd.CRS_PROJECTED_DEFAULT
-        self.crs_vertical_id = cd.CRS_VERTICAL_DEFAULT
+        # self.crs_geo3d_id = cd.CRS_GEODETIC_3D_DEFAULT
+        # self.crs_geo2d_id = cd.CRS_GEODETIC_2D_DEFAULT
+        # self.crs_ecef_id = cd.CRS_ECEF_DEFAULT
+        # self.crs_projected_id = cd.CRS_PROJECTED_DEFAULT
+        # self.crs_vertical_id = cd.CRS_VERTICAL_DEFAULT
+        self.crs_geo3d_id = cd.CRS_GEODETIC_3D_CANARY_ISLANDS_DEFAULT
+        self.crs_geo2d_id = cd.CRS_GEODETIC_2D_CANARY_ISLANDS_DEFAULT
+        self.crs_ecef_id = cd.CRS_ECEF_CANARY_ISLANDS_DEFAULT
+        self.crs_projected_id = cd.CRS_PROJECTED_CANARY_ISLANDS_DEFAULT
+        self.crs_vertical_id = cd.CRS_VERTICAL_CANARY_ISLANDS_DEFAULT
         self.active_crs_line_edit_widget = None
         self.is_accepted = False
         self.initialize(title)
