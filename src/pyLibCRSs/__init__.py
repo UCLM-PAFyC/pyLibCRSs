@@ -6,4 +6,5 @@ __all__ = [
     "CRSsTools",
     "CompoundProjectedCRSDialog",
     "CRSsDefines",
+    "CRSsDialog",
 ]
