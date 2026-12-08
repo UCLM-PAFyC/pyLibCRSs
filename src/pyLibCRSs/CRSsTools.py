@@ -947,6 +947,18 @@ class CRSsTools:
         radius = rho * nu /(rho * s_azimuth ** 2. + nu * c_azimuth ** 2.)
         return str_error, radius
 
+    def get_point_ellipsoid_gaussian_radius(self, crs_id, fc, sc):
+        str_error = ''
+        radius = None
+        str_error, parallel_radius = self.get_point_ellipsoid_parallel_radius(crs_id, fc, sc)
+        if str_error:
+            return str_error, radius
+        str_error, meridian_radius = self.get_point_ellipsoid_meridian_radius(crs_id, fc, sc)
+        if str_error:
+            return str_error, radius
+        radius = math.sqrt(parallel_radius * meridian_radius)
+        return str_error, radius
+
     def get_point_ellipsoid_meridian_radius(self, crs_id, fc, sc):
         str_error = ''
         radius = None
