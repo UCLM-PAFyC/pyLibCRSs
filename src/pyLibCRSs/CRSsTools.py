@@ -34,32 +34,32 @@ class CRSsTools:
         self.epsg_version = pyproj.database.get_database_metadata(cd.PYPROJ_EPSG_VERSION_TAG)
         self.epsg_data_dir = pyproj.datadir.get_data_dir()
         self.epsg_db_file_path = os.path.normpath(Path(self.epsg_data_dir) / "proj.db")
-        self.json_data_file = None
-        self.CRSs = {}
-        self.CRSOperations = {}
-        self.CRS_geo3d_id_by_enu_id = {}
-        self.CRSOperation_by_enu_id = {}
-        self.data = {}
-        self.exists_crss_info = False
-        # self.CRSs_compound_ids = []
-        self.data["CRSs_ecef_ids"] = []
-        self.data["CRSs_geo2d_ids"] = []
-        self.data["CRSs_geo3d_ids"] = []
-        self.data["CRSs_projected_ids"] = []
-        self.data["CRSs_vertical_ids"] = []
-        self.data["CRSs_compound_ids"] = []
-        self.data["datum_by_crs_id"] = {}
-        self.data["CRSs_geo2d_ids_by_datum"] = {}
-        self.data["CRSs_geo3d_ids_by_datum"] = {}
-        self.data["CRSs_ecef_ids_by_datum"] = {}
-        self.data["CRSs_projected_ids_by_datum"] = {}
-        self.data["base_crs_id_by_crs_id"] = {}
-        self.data["CRSs_geo2d_ids_by_base_crs_id"] = {}
-        self.data["CRSs_geo3d_ids_by_base_crs_id"] = {}
-        self.data["CRSs_ecef_ids_by_base_crs_id"] = {}
-        self.data["CRSs_projected_ids_by_base_crs_id"] = {}
-        self.data["CRSs_vertical_ids_by_base_crs_id"] = {}
-        self.data['CRS_info_by_id'] = {}
+        # self.json_data_file = None
+        # self.CRSs = {}
+        # self.CRSOperations = {}
+        # self.CRS_geo3d_id_by_enu_id = {}
+        # self.CRSOperation_by_enu_id = {}
+        # self.data = {}
+        # self.exists_crss_info = False
+        # # self.CRSs_compound_ids = []
+        # self.data["CRSs_ecef_ids"] = []
+        # self.data["CRSs_geo2d_ids"] = []
+        # self.data["CRSs_geo3d_ids"] = []
+        # self.data["CRSs_projected_ids"] = []
+        # self.data["CRSs_vertical_ids"] = []
+        # self.data["CRSs_compound_ids"] = []
+        # self.data["datum_by_crs_id"] = {}
+        # self.data["CRSs_geo2d_ids_by_datum"] = {}
+        # self.data["CRSs_geo3d_ids_by_datum"] = {}
+        # self.data["CRSs_ecef_ids_by_datum"] = {}
+        # self.data["CRSs_projected_ids_by_datum"] = {}
+        # self.data["base_crs_id_by_crs_id"] = {}
+        # self.data["CRSs_geo2d_ids_by_base_crs_id"] = {}
+        # self.data["CRSs_geo3d_ids_by_base_crs_id"] = {}
+        # self.data["CRSs_ecef_ids_by_base_crs_id"] = {}
+        # self.data["CRSs_projected_ids_by_base_crs_id"] = {}
+        # self.data["CRSs_vertical_ids_by_base_crs_id"] = {}
+        # self.data['CRS_info_by_id'] = {}
         self.initialize()
 
     def add_local_vertical_crs(self,
@@ -1017,6 +1017,32 @@ class CRSsTools:
         return str_error, radius
 
     def initialize(self):
+        self.json_data_file = None
+        self.CRSs = {}
+        self.CRSOperations = {}
+        self.CRS_geo3d_id_by_enu_id = {}
+        self.CRSOperation_by_enu_id = {}
+        self.data = {}
+        self.exists_crss_info = False
+        # self.CRSs_compound_ids = []
+        self.data["CRSs_ecef_ids"] = []
+        self.data["CRSs_geo2d_ids"] = []
+        self.data["CRSs_geo3d_ids"] = []
+        self.data["CRSs_projected_ids"] = []
+        self.data["CRSs_vertical_ids"] = []
+        self.data["CRSs_compound_ids"] = []
+        self.data["datum_by_crs_id"] = {}
+        self.data["CRSs_geo2d_ids_by_datum"] = {}
+        self.data["CRSs_geo3d_ids_by_datum"] = {}
+        self.data["CRSs_ecef_ids_by_datum"] = {}
+        self.data["CRSs_projected_ids_by_datum"] = {}
+        self.data["base_crs_id_by_crs_id"] = {}
+        self.data["CRSs_geo2d_ids_by_base_crs_id"] = {}
+        self.data["CRSs_geo3d_ids_by_base_crs_id"] = {}
+        self.data["CRSs_ecef_ids_by_base_crs_id"] = {}
+        self.data["CRSs_projected_ids_by_base_crs_id"] = {}
+        self.data["CRSs_vertical_ids_by_base_crs_id"] = {}
+        self.data['CRS_info_by_id'] = {}
         data_file_name = cd.JSON_DATA_FILE_BASE_NAME + cd.JSON_DATA_FILE_BASE_NAME_PROJ_VERSION_TAG
         data_file_name += self.proj_version
         data_file_name += cd.JSON_DATA_FILE_BASE_NAME_EPSG_DATABASE_VERSION_TAG
@@ -1040,7 +1066,6 @@ class CRSsTools:
                 data_is_valid = False
             if data_is_valid:
                 return
-
         # Geo2D
         crs_info_list = database.query_crs_info(auth_name = 'EPSG',
                                                 pj_types = "GEOGRAPHIC_2D_CRS")
@@ -1815,3 +1840,21 @@ class CRSsTools:
         scale_factor = 6. / (1. / scale_factor_1 + 4. / scale_factor_m + 1. / scale_factor_2)
         return str_error, scale_factor
 
+    def restore_original_epsg_db(self):
+        str_error = ''
+        epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
+                                                    + '_original' + Path(self.epsg_db_file_path).suffix)
+        if not os.path.exists(epsg_db_backup_file_path):
+            return
+        command = ("copy \"{}\" \"{}\"".format(epsg_db_backup_file_path, self.epsg_db_file_path))  # Replace with your command
+        ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+                                                , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        # if os.path.exists(self.epsg_db_file_path):
+        #     command = ("del /f \"{}\"".format(epsg_db_backup_file_path))  # Replace with your command
+        #     ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+        #                                         , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        try:
+            self.initialize()
+        except Exception as e:
+            str_error = ("Error initializing CRSsTools:\n{e}")
+        return str_error
