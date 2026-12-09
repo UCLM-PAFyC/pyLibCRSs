@@ -67,8 +67,8 @@ class CRSsTools:
                                south, north, west, east,
                                accuracy,
                                geoid_file_path,
-                               crs_geo3d_epsg_code,
-                               crs_geo2d_epsg_code,
+                               crs_geo3d_epsg_id,
+                               crs_geo2d_epsg_id,
                                do_only_one_epsg_db_backup = True):
         str_error = ''
         if not isinstance(local_vertical_crs_name, str):
@@ -92,11 +92,31 @@ class CRSsTools:
         if not os.path.exists(geoid_file_path):
             str_error = ('Not exists geoid file:\n{}'.format(geoid_file_path))
             return str_error
-        if not isinstance(crs_geo3d_epsg_code, int):
-            str_error = ('CRS Geo3D epsg code must be an integer.')
+        if not isinstance(crs_geo3d_epsg_id, str):
+            str_error = ('CRS Geo3D epsg id must be a string.')
             return str_error
-        if not isinstance(crs_geo2d_epsg_code, int):
-            str_error = ('CRS Geo2D epsg code must be an integer.')
+        if not cd.EPSG_STRING_PREFIX in crs_geo3d_epsg_id:
+            str_error = ('CRS Geo3D epsg id must be contains: {}.'.format(cd.EPSG_STRING_PREFIX))
+            return str_error
+        crs_geo3d_epsg_code_str = crs_geo3d_epsg_id.remove(cd.EPSG_STRING_PREFIX)
+        crs_geo3d_epsg_code = None
+        try:
+            crs_geo3d_epsg_code = int(crs_geo3d_epsg_code_str)
+        except:
+            str_error = ('Invalid CRS Geo3D epsg ids: {}.'.format(crs_geo3d_epsg_id))
+            return str_error
+        if not isinstance(crs_geo2d_epsg_id, str):
+            str_error = ('CRS Geo2D epsg id must be a string.')
+            return str_error
+        if not cd.EPSG_STRING_PREFIX in crs_geo2d_epsg_id:
+            str_error = ('CRS Geo2D epsg id must be contains: {}.'.format(cd.EPSG_STRING_PREFIX))
+            return str_error
+        crs_geo2d_epsg_code_str = crs_geo2d_epsg_id.remove(cd.EPSG_STRING_PREFIX)
+        crs_geo2d_epsg_code = None
+        try:
+            crs_geo2d_epsg_code = int(crs_geo2d_epsg_code_str)
+        except:
+            str_error = ('Invalid CRS Geo2D epsg ids: {}.'.format(crs_geo2d_epsg_id))
             return str_error
         if not self.epsg_version in cd.local_vertical_crs_template_sql_by_epsg_version:
             str_error = ('There are no template SQL file for EPSG DB version: {}'.format(self.epsg_version))
@@ -119,11 +139,20 @@ class CRSsTools:
         if not os.path.exists(auxiliar_epsg_db_file_path):
             str_error = ('Error copying auxiliar PROJ database:\n{}'.format(auxiliar_epsg_db_file_path))
             return str_error
-        # first backup
+        # original backup
+        epsg_db_original_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
+                                                      + '_original' + Path(self.epsg_db_file_path).suffix)
+        if not os.path.exists(epsg_db_original_file_path):
+            command = ("copy \"{}\" \"{}\"".format(self.epsg_db_file_path, epsg_db_original_file_path))  # Replace with your command
+            ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+                                                , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+            if not os.path.exists(epsg_db_original_file_path):
+                str_error = ('Error making original backup PROJ database:\n{}'.format(epsg_db_original_file_path))
+                return str_error
         epsg_db_backup_file_path = None
         if do_only_one_epsg_db_backup:
             epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
-                                                        + '_original' + Path(self.epsg_db_file_path).suffix)
+                                                        + '_backup' + Path(self.epsg_db_file_path).suffix)
         else:
             datetime_str = datetime.now().strftime("_%Y%m%d_%H%M%S")
             epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
@@ -213,6 +242,26 @@ class CRSsTools:
         except sqlite3.Error as e:
             str_error = ('Closing database error:\n{}'.format(e))
             return str_error
+        # copy geoid file to epsg database path
+        geoid_file_name = os.path.basename(geoid_file_path).split('/')[-1]
+        target_geoid_file_path = os.path.normpath(Path(self.epsg_data_dir) / geoid_file_name)
+        command = ("copy \"{}\" \"{}\"".format(geoid_file_path, target_geoid_file_path))  # Replace with your command
+        ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+                                            , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        if not os.path.exists(target_geoid_file_path):
+            str_error = ('Error copying geoid file:\n{}'.format(target_geoid_file_path))
+            return str_error
+        # copy modified epsg database
+        command = ("copy \"{}\" \"{}\"".format(auxiliar_epsg_db_file_path, self.epsg_db_file_path))  # Replace with your command
+        ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
+                                            , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        if not os.path.exists(self.epsg_db_file_path):
+            str_error = ('Error copying modified EPSG database file:\n{}'.format(self.epsg_db_file_path))
+            return str_error
+        try:
+            self.initialize()
+        except Exception as e:
+            str_error = ("Error initializing CRSsTools:\n{e}")
         return str_error
 
     def arc_to_chord_correction(self,
