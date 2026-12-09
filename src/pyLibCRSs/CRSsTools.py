@@ -34,6 +34,7 @@ class CRSsTools:
         self.epsg_version = pyproj.database.get_database_metadata(cd.PYPROJ_EPSG_VERSION_TAG)
         self.epsg_data_dir = pyproj.datadir.get_data_dir()
         self.epsg_db_file_path = os.path.normpath(Path(self.epsg_data_dir) / "proj.db")
+        self.json_data_file_path = None
         # self.json_data_file = None
         # self.CRSs = {}
         # self.CRSOperations = {}
@@ -98,7 +99,7 @@ class CRSsTools:
         if not cd.EPSG_STRING_PREFIX in crs_geo3d_epsg_id:
             str_error = ('CRS Geo3D epsg id must be contains: {}.'.format(cd.EPSG_STRING_PREFIX))
             return str_error
-        crs_geo3d_epsg_code_str = crs_geo3d_epsg_id.remove(cd.EPSG_STRING_PREFIX)
+        crs_geo3d_epsg_code_str = crs_geo3d_epsg_id.replace(cd.EPSG_STRING_PREFIX, '')
         crs_geo3d_epsg_code = None
         try:
             crs_geo3d_epsg_code = int(crs_geo3d_epsg_code_str)
@@ -111,7 +112,7 @@ class CRSsTools:
         if not cd.EPSG_STRING_PREFIX in crs_geo2d_epsg_id:
             str_error = ('CRS Geo2D epsg id must be contains: {}.'.format(cd.EPSG_STRING_PREFIX))
             return str_error
-        crs_geo2d_epsg_code_str = crs_geo2d_epsg_id.remove(cd.EPSG_STRING_PREFIX)
+        crs_geo2d_epsg_code_str = crs_geo2d_epsg_id.replace(cd.EPSG_STRING_PREFIX, '')
         crs_geo2d_epsg_code = None
         try:
             crs_geo2d_epsg_code = int(crs_geo2d_epsg_code_str)
@@ -258,6 +259,11 @@ class CRSsTools:
         if not os.path.exists(self.epsg_db_file_path):
             str_error = ('Error copying modified EPSG database file:\n{}'.format(self.epsg_db_file_path))
             return str_error
+        if os.path.exists(self.json_data_file_path):
+            os.remove(self.json_data_file_path)
+            if os.path.exists(self.json_data_file_path):
+                str_error = ("Errro removing file:\n{}".format(self.json_data_file_path))
+                return str_error
         try:
             self.initialize()
         except Exception as e:
@@ -1066,7 +1072,7 @@ class CRSsTools:
         return str_error, radius
 
     def initialize(self):
-        self.json_data_file = None
+        self.json_data_file_path = None
         self.CRSs = {}
         self.CRSOperations = {}
         self.CRS_geo3d_id_by_enu_id = {}
@@ -1097,10 +1103,10 @@ class CRSsTools:
         data_file_name += cd.JSON_DATA_FILE_BASE_NAME_EPSG_DATABASE_VERSION_TAG
         data_file_name += self.epsg_version
         data_file_name += ".json"
-        self.json_data_file = os.path.join(os.path.dirname(__file__), data_file_name)
-        self.json_data_file = os.path.normcase(self.json_data_file)
-        if os.path.exists(self.json_data_file):
-            with open(self.json_data_file, 'r') as data_file:
+        self.json_data_file_path = os.path.join(os.path.dirname(__file__), data_file_name)
+        self.json_data_file_path = os.path.normcase(self.json_data_file_path)
+        if os.path.exists(self.json_data_file_path):
+            with open(self.json_data_file_path, 'r') as data_file:
                 self.data = json.load(data_file)
             data_is_valid = True
             if (not "CRSs_geo2d_ids_by_datum" in self.data
@@ -1296,7 +1302,7 @@ class CRSsTools:
         self.data["CRSs_projected_ids"] = sorted(crs_list)
 
         # Vertical
-        crs_vertical_auth_names = ['EPSG', cd.EPSG_LOCAL_VERTICAL_TAG] #no problem is not exists local
+        crs_vertical_auth_names = ['EPSG', cd.EPSG_DB_LVCRS_TAG] #no problem is not exists local
         crs_list = []
         for auth_name in crs_vertical_auth_names:
             crs_info_list = database.query_crs_info(auth_name,
@@ -1402,7 +1408,7 @@ class CRSsTools:
             values = self.data["CRSs_vertical_ids_by_base_crs_id"][crs_id]
             self.data["CRSs_vertical_ids_by_base_crs_id"][crs_id] = sorted(values)
 
-        with open(self.json_data_file, 'w') as data_file:
+        with open(self.json_data_file_path, 'w') as data_file:
             data_file.write(json.dumps(self.data))
 
     def is_3d(self,
@@ -1894,7 +1900,7 @@ class CRSsTools:
         epsg_db_backup_file_path = os.path.normcase(self.epsg_data_dir + '/' + Path(self.epsg_db_file_path).stem
                                                     + '_original' + Path(self.epsg_db_file_path).suffix)
         if not os.path.exists(epsg_db_backup_file_path):
-            return
+            return str_error
         command = ("copy \"{}\" \"{}\"".format(epsg_db_backup_file_path, self.epsg_db_file_path))  # Replace with your command
         ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
                                                 , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
@@ -1902,6 +1908,11 @@ class CRSsTools:
         #     command = ("del /f \"{}\"".format(epsg_db_backup_file_path))  # Replace with your command
         #     ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
         #                                         , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        if os.path.exists(self.json_data_file_path):
+            os.remove(self.json_data_file_path)
+            if os.path.exists(self.json_data_file_path):
+                str_error = ("Errro removing file:\n{}".format(self.json_data_file_path))
+                return str_error
         try:
             self.initialize()
         except Exception as e:
