@@ -14,6 +14,7 @@ import numpy as np
 import shutil
 from datetime import datetime
 import copy
+import time
 
 from pyproj import CRS, Transformer, database, pyproj
 from pyproj.enums import TransformDirection
@@ -147,6 +148,7 @@ class CRSsTools:
             command = ("copy \"{}\" \"{}\"".format(self.epsg_db_file_path, epsg_db_original_file_path))  # Replace with your command
             ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
                                                 , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+            time.sleep(1)
             if not os.path.exists(epsg_db_original_file_path):
                 str_error = ('Error making original backup PROJ database:\n{}'.format(epsg_db_original_file_path))
                 return str_error
@@ -162,6 +164,7 @@ class CRSsTools:
             command = ("copy \"{}\" \"{}\"".format(self.epsg_db_file_path, epsg_db_backup_file_path))  # Replace with your command
             ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
                                                 , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+            time.sleep(1)
             if not os.path.exists(epsg_db_backup_file_path):
                 str_error = ('Error making backup PROJ database:\n{}'.format(epsg_db_backup_file_path))
                 return str_error
@@ -249,6 +252,7 @@ class CRSsTools:
         command = ("copy \"{}\" \"{}\"".format(geoid_file_path, target_geoid_file_path))  # Replace with your command
         ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
                                             , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        time.sleep(1)
         if not os.path.exists(target_geoid_file_path):
             str_error = ('Error copying geoid file:\n{}'.format(target_geoid_file_path))
             return str_error
@@ -256,6 +260,7 @@ class CRSsTools:
         command = ("copy \"{}\" \"{}\"".format(auxiliar_epsg_db_file_path, self.epsg_db_file_path))  # Replace with your command
         ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
                                             , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        time.sleep(1)
         if not os.path.exists(self.epsg_db_file_path):
             str_error = ('Error copying modified EPSG database file:\n{}'.format(self.epsg_db_file_path))
             return str_error
@@ -264,10 +269,10 @@ class CRSsTools:
             if os.path.exists(self.json_data_file_path):
                 str_error = ("Error removing file:\n{}".format(self.json_data_file_path))
                 return str_error
-        try:
-            self.initialize()
-        except Exception as e:
-            str_error = ("Error initializing CRSsTools:\n{e}")
+        # try:
+        #     self.initialize()
+        # except Exception as e:
+        #     str_error = ("Error initializing CRSsTools:\n{e}")
         return str_error
 
     def arc_to_chord_correction(self,
@@ -1908,13 +1913,14 @@ class CRSsTools:
         #     command = ("del /f \"{}\"".format(epsg_db_backup_file_path))  # Replace with your command
         #     ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", f"/c {command}", None
         #                                         , 0)  # 1 = SW_SHOWNORMAL (shows window), 0 = SW_HIDE (hides window)
+        time.sleep(1)
         if os.path.exists(self.json_data_file_path):
             os.remove(self.json_data_file_path)
             if os.path.exists(self.json_data_file_path):
-                str_error = ("Errro removing file:\n{}".format(self.json_data_file_path))
+                str_error = ("Error removing file:\n{}".format(self.json_data_file_path))
                 return str_error
-        try:
-            self.initialize()
-        except Exception as e:
-            str_error = ("Error initializing CRSsTools:\n{e}")
+        # try:
+        #     self.initialize()
+        # except Exception as e:
+        #     str_error = ("Error initializing CRSsTools:\n{e}")
         return str_error
