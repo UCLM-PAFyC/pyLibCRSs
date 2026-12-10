@@ -262,7 +262,7 @@ class CRSsTools:
         if os.path.exists(self.json_data_file_path):
             os.remove(self.json_data_file_path)
             if os.path.exists(self.json_data_file_path):
-                str_error = ("Errro removing file:\n{}".format(self.json_data_file_path))
+                str_error = ("Error removing file:\n{}".format(self.json_data_file_path))
                 return str_error
         try:
             self.initialize()

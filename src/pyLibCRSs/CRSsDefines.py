@@ -97,6 +97,8 @@ EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEOID_FILE_NAME_TAG = '#LVCRS_GEOID_FILE_NAME_T
 EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG = '#LVCRS_GEO2D_EPSG_CODE_TAG#' # 4081
 EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG = '#LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG#' # 4002
 local_vertical_crs_template_sql_by_epsg_version = {}
+local_vertical_crs_template_sql_by_epsg_version['v12.004'] = os.path.normcase(
+    os.path.join(os.path.dirname(__file__), 'templateLocalVerticalCRS_1.sql'))
 local_vertical_crs_template_sql_by_epsg_version['v12.013'] = os.path.normcase(
     os.path.join(os.path.dirname(__file__), 'templateLocalVerticalCRS_1.sql'))
 local_vertical_crs_template_sql_tags_by_epsg_version = {}
