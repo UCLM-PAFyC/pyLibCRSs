@@ -164,4 +164,5 @@ local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['value'] = str(int(EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_FIRST_VALUE) + 1)
 sql_get_usage_grid_transformation_code = ('select max(code) from usage where auth_name = \'{}\' and object_table_name = \'grid_transformation\''.format(EPSG_DB_LVCRS_TAG))
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['sql_get_value'] = sql_get_usage_grid_transformation_code
+local_vertical_crs_template_sql_tags_by_epsg_version['v12.004'] = local_vertical_crs_template_sql_tags
 local_vertical_crs_template_sql_tags_by_epsg_version['v12.013'] = local_vertical_crs_template_sql_tags
