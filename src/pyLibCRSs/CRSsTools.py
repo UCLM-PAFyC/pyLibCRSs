@@ -179,7 +179,7 @@ class CRSsTools:
             str_error = (f"Error: The file contains non-ASCII characters ({e}).")
             return str_error
         except PermissionError:
-            str_error = (f"Error: Permission denied to read '{file_path}'.")
+            str_error = (f"Error: Permission denied to read '{template_sql_file_path}'.")
             return str_error
         except Exception as e:
             str_error = (f"An unexpected error occurred: {e}")
