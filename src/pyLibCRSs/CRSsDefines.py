@@ -173,3 +173,26 @@ sql_get_usage_grid_transformation_code = ('select max(code) from usage where aut
 local_vertical_crs_template_sql_tags[EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_USAGE_GRID_TRANSFORMATION_CODE_TAG]['sql_get_value'] = sql_get_usage_grid_transformation_code
 local_vertical_crs_template_sql_tags_by_epsg_version['v12.004'] = local_vertical_crs_template_sql_tags
 local_vertical_crs_template_sql_tags_by_epsg_version['v12.013'] = local_vertical_crs_template_sql_tags
+sql_get_geoid_file_name_crs_auth_tag = "#crs_auth_tag#"
+sql_get_geoid_file_name_crs_code_tag = "#crs_code_tag#"
+sql_get_geoid_file_name = ("select proj_grid_name from grid_alternatives where original_grid_name "
+                           "= (select grid_name from grid_transformation where target_crs_auth_name "
+                           "= '{}' and target_crs_code = {})".format(sql_get_geoid_file_name_crs_auth_tag,
+                                                                     sql_get_geoid_file_name_crs_code_tag))
+vertical_crs_sql_get_geoid_file_name_by_epsg_version = {}
+vertical_crs_sql_get_geoid_file_name_by_epsg_version['v12.004'] = sql_get_geoid_file_name
+vertical_crs_sql_get_geoid_file_name_by_epsg_version['v12.013'] = sql_get_geoid_file_name
+GEOID_METADATA_FILE_PATH = "file_path"
+GEOID_METADATA_CRS_ID = "crs_id"
+GEOID_METADATA_GRID_SIZE = "grid_size"
+GEOID_METADATA_NW_FC = "nw_fc"
+GEOID_METADATA_NW_SC = "nw_fc"
+GEOID_METADATA_NE_FC = "ne_fc"
+GEOID_METADATA_NE_SC = "ne_fc"
+GEOID_METADATA_SW_FC = "sw_fc"
+GEOID_METADATA_SW_SC = "sw_fc"
+GEOID_METADATA_SE_FC = "se_fc"
+GEOID_METADATA_SE_SC = "se_fc"
+GEOID_METADATA_GEOTRANSFORM = "geotransform"
+GEOID_METADATA_GRID_SIZE_LINEAR = "grid_size_linear"
+

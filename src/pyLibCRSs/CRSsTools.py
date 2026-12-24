@@ -23,6 +23,25 @@ import pyproj.datadir
 
 from . import CRSsDefines as cd
 
+from osgeo import gdal, osr, ogr
+gdal.UseExceptions()
+
+class GdalErrorHandler(object):
+    def __init__(self):
+        self.err_level = gdal.CE_None
+        self.err_no = 0
+        self.err_msg = ''
+
+    def handler(self, err_level, err_no, err_msg):
+        self.err_level = err_level
+        self.err_no = err_no
+        self.err_msg = err_msg
+
+err = GdalErrorHandler()
+gdal.PushErrorHandler(err.handler)
+gdal.UseExceptions()  # Exceptions will get raised on anything >= gdal.CE_Failure
+assert err.err_level == gdal.CE_None, 'the error level starts at 0'
+
 def azimuth_plane(i_e, i_n):
     az = math.atan2(i_e, i_n)
     if az < 0:
@@ -36,6 +55,7 @@ class CRSsTools:
         self.epsg_data_dir = pyproj.datadir.get_data_dir()
         self.epsg_db_file_path = os.path.normpath(Path(self.epsg_data_dir) / "proj.db")
         self.json_data_file_path = None
+        self.geoid_metadata_by_vertical_crs_id = {}
         # self.json_data_file = None
         # self.CRSs = {}
         # self.CRSOperations = {}
@@ -1899,6 +1919,228 @@ class CRSsTools:
             return str_error, scale_factor
         scale_factor = 6. / (1. / scale_factor_1 + 4. / scale_factor_m + 1. / scale_factor_2)
         return str_error, scale_factor
+
+    def set_geoid_metadata(self, crs_vertical_id):
+        str_error = ""
+        if crs_vertical_id in self.geoid_metadata_by_vertical_crs_id:
+            return
+        if not isinstance(crs_vertical_id, str):
+            str_error = ('Vertical CRS id name must be a string.')
+            return str_error
+        if not cd.EPSG_STRING_PREFIX in crs_vertical_id and not cd.EPSG_DB_LVCRS_TAG in crs_vertical_id:
+            str_error = ('Vertical CRS must be contains as authorization name {} or {}.'
+                         .format(cd.EPSG_STRING_PREFIX, cd.EPSG_DB_LVCRS_TAG))
+            return str_error
+        crs_vertical_auth = None
+        crs_vertical_code = None
+        if cd.EPSG_STRING_PREFIX in crs_vertical_id:
+            crs_vertical_auth = cd.EPSG_STRING_PREFIX
+            crs_vertical_code = crs_vertical_id.replace(cd.EPSG_STRING_PREFIX, '')
+            crs_vertical_auth = crs_vertical_auth.replace(':', '')
+        else:
+            crs_vertical_auth = cd.EPSG_DB_LVCRS_TAG
+            crs_vertical_code = crs_vertical_id.replace(cd.EPSG_DB_LVCRS_TAG, '')
+        try:
+            crs_vertical_code = int(crs_vertical_code)
+        except:
+            str_error = ('Invalid Vertical CRS id: {}.'.format(crs_vertical_id))
+            return str_error
+        if not self.epsg_version in cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version:
+            str_error = ('There are no SQL to get Geoid file for EPSG DB version: {}'.format(self.epsg_version))
+            return str_error
+        sql_get_geoid_file_name = cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version[self.epsg_version]
+        if crs_vertical_id.casefold() == (cd.VERTICAL_ELLIPSOID_TAG).casefold():
+            str_error = ("Vertical CRS is not based in a Geoid, is: {}".format(crs_vertical_id))
+            return str_error
+        str_error, vertical_crs_is_only_vertical = self.is_only_vertical(crs_vertical_id)
+        if str_error:
+            return str_error
+        if not vertical_crs_is_only_vertical:
+            str_error = ('Vertical CRS id: {} is not only vertical'.format(crs_vertical_id))
+            return str_error
+        sql_get_geoid_file_name = sql_get_geoid_file_name.replace(cd.sql_get_geoid_file_name_crs_auth_tag,
+                                                                  crs_vertical_auth)
+        sql_get_geoid_file_name = sql_get_geoid_file_name.replace(cd.sql_get_geoid_file_name_crs_code_tag,
+                                                                  str(crs_vertical_code))
+        db_cursor = None
+        try:
+            with sqlite3.connect(self.epsg_db_file_path) as conn:
+                db_cursor = conn.cursor()
+        except sqlite3.Error as e:
+            str_error = ('Database error:\n{}'.format(e))
+            return str_error
+        try:
+            db_cursor.execute(sql_get_geoid_file_name)
+        except sqlite3.Error as e:
+            str_error = ('Executing sql:\n{}\nDatabase error:\n{}'.format(sql_get_geoid_file_name, e))
+            return str_error
+        rows = db_cursor.fetchall()  # También puedes usar fetchone() o iterar sobre cursor
+        geoid_file_path = None
+        for i in range(len(rows)):
+            file_name = rows[i][0]
+            file_path = os.path.normcase(self.epsg_data_dir + '/' + file_name)
+            if os.path.exists(file_path):
+                geoid_file_path = file_path
+                break
+        if geoid_file_path is None:
+            str_error = ('Not exists geoid vertical CRS id: {}\nexecuting sql:\n{}\n'.format(crs_vertical_id,
+                                                                                             sql_get_geoid_file_name))
+            return str_error
+        geoid_data_set = None
+        try:
+            geoid_data_set = gdal.Open(geoid_file_path)
+        except Exception as e:
+            str_error = 'GDAL Error: ' + e.args[0]
+        if not geoid_data_set:
+            str_error = ('For vertical CRS id: {} geoid file is not a valid raster data source:\n{}'
+                         .format(geoid_file_path))
+            geoid_data_set = None
+            return str_error
+        geoid_columns = geoid_data_set.RasterXSize
+        geoid_rows = geoid_data_set.RasterYSize
+        geoid_crs = None
+        geoid_crs_epsg_code = None
+        geoid_vertical_crs_epsg_code = None
+        geoid_crs_id = None
+        geoid_crs = None
+        try:
+            geoid_crs = geoid_data_set.GetSpatialRef()
+        except Exception as e:
+            str_error = 'GDAL Error: ' + e.args[0]
+            geoid_data_set = None
+            return str_error
+        srs_unit = ""
+        if geoid_crs: # compound is pending
+            srs_as_projjson = ''
+            try:
+                srs_as_projjson = json.loads(geoid_crs.ExportToPROJJSON())
+            except Exception as e:
+                str_error = 'GDAL Error: ' + e.args[0]
+                geoid_data_set = None
+                return str_error
+            # srs_as_wkt = self.crs.ExportToPrettyWkt()
+            if srs_as_projjson:
+                is_compound = False
+                try:
+                    is_compound = geoid_crs.IsCompound()
+                except Exception as e:
+                    str_error = 'GDAL Error: ' + e.args[0]
+                    geoid_data_set = None
+                    return str_error
+                if is_compound:
+                    str_error, geoid_crs_id, geoid_crs_epsg_code, geoid_vertical_crs_epsg_code =(
+                        self.get_compound_crs_from_json(srs_as_projjson))
+                    if str_error:
+                        geoid_data_set = None
+                        return str_error
+                else:
+                    # print("SRS:")
+                    # srs_type = srs_as_projjson["type"]
+                    # print(f"  Type: {srs_type}")
+                    # name = srs_as_projjson["name"]
+                    # print(f"  Name: {name}")
+                    if "id" in srs_as_projjson:
+                        id = srs_as_projjson["id"]
+                        authority = id["authority"]
+                        code = id["code"]
+                        if authority.casefold() == 'EPSG'.casefold():
+                            geoid_crs_id = ("{}:{}".format(authority, str(code)))
+                            geoid_crs_epsg_code = code
+                        # print(f"  Id: {authority}:{code}")
+                    else:
+                        if "source_crs" in srs_as_projjson:
+                            if "id" in srs_as_projjson["source_crs"]:
+                                id = srs_as_projjson["source_crs"]["id"]
+                                authority = id["authority"]
+                                code = id["code"]
+                                if authority.casefold() == 'EPSG'.casefold():
+                                    geoid_crs_id = ("{}:{}".format(authority, str(code)))
+                                    geoid_crs_epsg_code = code
+                    # srs_unit = " " + srs_as_projjson["coordinate_system"]["axis"][0]["unit"]
+        if not geoid_crs_id and geoid_crs:
+            authority = ''
+            try:
+                authority = geoid_crs.GetAuthorityName(None)
+            except Exception as e:
+                str_error = 'GDAL Error: ' + e.args[0]
+                geoid_data_set = None
+                return str_error
+            if authority.casefold() == 'EPSG'.casefold():
+                code = ''
+                try:
+                    code = geoid_crs.GetAuthorityCode(None)
+                except Exception as e:
+                    str_error = 'GDAL Error: ' + e.args[0]
+                    geoid_data_set = None
+                    return str_error
+                geoid_crs_id = ("{}:{}".format(authority, str(code)))
+                geoid_crs_epsg_code = code
+        if geoid_crs_id is None:
+            str_error = ('No CRS id in geoid data source:\n{}'.format(geoid_file_path))
+            geoid_data_set = None
+            return str_error
+        geoid_geotransform = None
+        try:
+            geoid_geotransform = geoid_data_set.GetGeoTransform()
+        except Exception as e:
+            str_error = 'GDAL Error: ' + e.args[0]
+            geoid_data_set = None
+            return str_error
+        if not geoid_geotransform:
+            str_error = ('Invalid geotransform in geoid data source:\n{}'.format(geoid_file_path))
+            geoid_data_set = None
+            return str_error
+        geoid_size_fc = abs(geoid_geotransform[1])
+        geoid_size_sc = abs(geoid_geotransform[5])
+        geoid_grid_size = abs(geoid_size_fc)
+        if (abs(geoid_size_sc) > geoid_grid_size):
+            geoid_grid_size = abs(self.size_sc)
+        if geoid_geotransform[2] == 0 and geoid_geotransform[4] == 0:
+            geoid_nw_fc = geoid_geotransform[0]
+            geoid_nw_sc = geoid_geotransform[3]
+        else:
+            geoid_nw_fc = geoid_geotransform[0] - 0.5 * geoid_geotransform[1] - 0.5 * geoid_geotransform[2]
+            geoid_nw_sc = geoid_geotransform[3] - 0.5 * geoid_geotransform[4] - 0.5 * geoid_geotransform[5]
+        geoid_ne_fc = geoid_geotransform[0] + geoid_columns * geoid_geotransform[1] + 0.0 * geoid_geotransform[2]
+        geoid_ne_sc = geoid_geotransform[3] + geoid_columns * geoid_geotransform[4] + 0.0 * geoid_geotransform[5]
+        geoid_se_fc = geoid_geotransform[0] + geoid_columns * geoid_geotransform[1] + geoid_rows * geoid_geotransform[2]
+        geoid_se_sc = geoid_geotransform[3] + geoid_columns * geoid_geotransform[4] + geoid_rows * geoid_geotransform[5]
+        geoid_sw_fc = geoid_geotransform[0] + 0.0 * geoid_geotransform[1] + geoid_rows * geoid_geotransform[2]
+        geoid_sw_sc = geoid_geotransform[3] + 0.0 * geoid_geotransform[4] + geoid_rows * geoid_geotransform[5]
+        str_error, geoid_crs_is_geographic = self.is_geographic(geoid_crs_id)
+        if str_error:
+            str_error = ('For vertical CRS id: {}\ngetting if geoid crs id: {} is geographic\nError:\n{}'
+                         .format(crs_vertical_id, geoid_crs_id, str_error))
+            geoid_data_set = None
+            return str_error
+        geoid_grid_size_linear = geoid_grid_size
+        if geoid_crs_is_geographic:
+            fc = (geoid_nw_fc + geoid_ne_fc + geoid_se_fc + geoid_sw_fc) / 4.
+            sc = (geoid_nw_sc + geoid_ne_sc + geoid_se_sc + geoid_sw_sc) / 4.
+            str_error, gaussian_radius_point_center = self.get_point_ellipsoid_gaussian_radius(geoid_crs_id, fc, sc)
+            if str_error:
+                str_error = ('For vertical CRS id: {}\ngetting gaussian radius for geoid crs id: {} is geographic\nError:\n{}'
+                             .format(crs_vertical_id, geoid_crs_id, str_error))
+                geoid_data_set = None
+                return str_error
+            geoid_grid_size_linear = geoid_grid_size * math.pi / 180. * gaussian_radius_point_center
+        geoid_metadata = {}
+        geoid_metadata[cd.GEOID_METADATA_FILE_PATH] = geoid_file_path
+        geoid_metadata[cd.GEOID_METADATA_CRS_ID] = geoid_crs_id
+        geoid_metadata[cd.GEOID_METADATA_GRID_SIZE] = geoid_grid_size
+        geoid_metadata[cd.GEOID_METADATA_GRID_SIZE_LINEAR] = geoid_grid_size_linear
+        geoid_metadata[cd.GEOID_METADATA_NW_FC] = geoid_nw_fc
+        geoid_metadata[cd.GEOID_METADATA_NW_SC] = geoid_nw_sc
+        geoid_metadata[cd.GEOID_METADATA_NE_FC] = geoid_ne_fc
+        geoid_metadata[cd.GEOID_METADATA_NE_SC] = geoid_ne_sc
+        geoid_metadata[cd.GEOID_METADATA_SW_FC] = geoid_sw_fc
+        geoid_metadata[cd.GEOID_METADATA_SW_SC] = geoid_sw_sc
+        geoid_metadata[cd.GEOID_METADATA_SE_FC] = geoid_se_fc
+        geoid_metadata[cd.GEOID_METADATA_SE_SC] = geoid_se_sc
+        geoid_metadata[cd.GEOID_METADATA_GEOTRANSFORM] = geoid_geotransform
+        self.geoid_metadata_by_vertical_crs_id[crs_vertical_id] = geoid_metadata
+        geoid_data_set = None
+        return str_error
 
     def restore_original_epsg_db(self):
         str_error = ''
