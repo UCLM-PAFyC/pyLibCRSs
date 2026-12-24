@@ -1519,6 +1519,34 @@ class CRSsTools:
         is_geographic = self.CRSs[crs_id].is_geographic
         return str_error, is_geographic
 
+    def is_point_inside_vertical_crs_geoid(self,
+                                           vertical_crs_id,
+                                           point_fc, point_sc, point_tc,
+                                           point_crs_id):
+        str_error = ""
+        is_point_inside_geoid = False
+        if not vertical_crs_id in self.geoid_metadata_by_vertical_crs_id:
+            str_error = self.set_geoid_metadata(vertical_crs_id)
+            if str_error:
+                return str_error, is_point_inside_geoid
+        geoid_crs_id = self.geoid_metadata_by_vertical_crs_id[vertical_crs_id][cd.GEOID_METADATA_CRS_ID]
+        if geoid_crs_id != point_crs_id:
+            target_coordinates = [[point_fc, point_sc, point_tc]]
+            str_error = self.operation(point_crs_id, geoid_crs_id, target_coordinates)
+            if str_error:
+                str_error = ("Error in operation from CRS: {} to geoid CRS: {}:\n{}"
+                             .format(point_crs_id, geoid_crs_id, str_error))
+                return str_error, is_point_inside_geoid
+            point_fc = target_coordinates[0][0]
+            point_sc = target_coordinates[0][1]
+            point_tc = target_coordinates[0][2]
+        if (point_fc >= self.geoid_metadata_by_vertical_crs_id[vertical_crs_id][cd.GEOID_METADATA_NW_FC]
+                and point_fc <= self.geoid_metadata_by_vertical_crs_id[vertical_crs_id][cd.GEOID_METADATA_NE_FC]
+                and point_sc <= self.geoid_metadata_by_vertical_crs_id[vertical_crs_id][cd.GEOID_METADATA_NW_SC]
+                and point_sc >= self.geoid_metadata_by_vertical_crs_id[vertical_crs_id][cd.GEOID_METADATA_SE_SC]):
+            is_point_inside_geoid = True
+        return str_error, is_point_inside_geoid
+
     def is_projected(self,
                      crs_id):
         str_error = ""
