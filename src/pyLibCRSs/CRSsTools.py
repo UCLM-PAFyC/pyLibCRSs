@@ -120,6 +120,7 @@ class CRSsTools:
         if not cd.EPSG_STRING_PREFIX in crs_geo3d_epsg_id:
             str_error = ('CRS Geo3D epsg id must be contains: {}.'.format(cd.EPSG_STRING_PREFIX))
             return str_error
+        geoid_file_name = os.path.basename(geoid_file_path).split('/')[-1]
         crs_geo3d_epsg_code_str = crs_geo3d_epsg_id.replace(cd.EPSG_STRING_PREFIX, '')
         crs_geo3d_epsg_code = None
         try:
@@ -245,7 +246,7 @@ class CRSsTools:
             elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_ACCURACY_TAG:
                 value = ('{:.3f}'.format(accuracy))
             elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEOID_FILE_NAME_TAG:
-                value = geoid_file_path
+                value = geoid_file_name
             elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO3D_EPSG_CODE_TAG:
                 value = str(crs_geo3d_epsg_code)
             elif value is None and tag == cd.EPSG_DB_LVCRS_TEMPLATE_SQL_LVCRS_GEO2D_EPSG_CODE_TAG:
@@ -1524,6 +1525,8 @@ class CRSsTools:
                                            point_fc, point_sc, point_tc,
                                            point_crs_id):
         str_error = ""
+        if vertical_crs_id.casefold() == (cd.VERTICAL_ELLIPSOID_TAG).casefold(): # no sense
+            return str_error, True
         is_point_inside_geoid = False
         if not vertical_crs_id in self.geoid_metadata_by_vertical_crs_id:
             str_error = self.set_geoid_metadata(vertical_crs_id)
