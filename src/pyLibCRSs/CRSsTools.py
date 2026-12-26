@@ -1958,28 +1958,6 @@ class CRSsTools:
         if not isinstance(crs_vertical_id, str):
             str_error = ('Vertical CRS id name must be a string.')
             return str_error
-        if not cd.EPSG_STRING_PREFIX in crs_vertical_id and not cd.EPSG_DB_LVCRS_TAG in crs_vertical_id:
-            str_error = ('Vertical CRS must be contains as authorization name {} or {}.'
-                         .format(cd.EPSG_STRING_PREFIX, cd.EPSG_DB_LVCRS_TAG))
-            return str_error
-        crs_vertical_auth = None
-        crs_vertical_code = None
-        if cd.EPSG_STRING_PREFIX in crs_vertical_id:
-            crs_vertical_auth = cd.EPSG_STRING_PREFIX
-            crs_vertical_code = crs_vertical_id.replace(cd.EPSG_STRING_PREFIX, '')
-            crs_vertical_auth = crs_vertical_auth.replace(':', '')
-        else:
-            crs_vertical_auth = cd.EPSG_DB_LVCRS_TAG
-            crs_vertical_code = crs_vertical_id.replace(cd.EPSG_DB_LVCRS_TAG, '')
-        try:
-            crs_vertical_code = int(crs_vertical_code)
-        except:
-            str_error = ('Invalid Vertical CRS id: {}.'.format(crs_vertical_id))
-            return str_error
-        if not self.epsg_version in cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version:
-            str_error = ('There are no SQL to get Geoid file for EPSG DB version: {}'.format(self.epsg_version))
-            return str_error
-        sql_get_geoid_file_name = cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version[self.epsg_version]
         if crs_vertical_id.casefold() == (cd.VERTICAL_ELLIPSOID_TAG).casefold():
             str_error = ("Vertical CRS is not based in a Geoid, is: {}".format(crs_vertical_id))
             return str_error
@@ -1989,6 +1967,26 @@ class CRSsTools:
         if not vertical_crs_is_only_vertical:
             str_error = ('Vertical CRS id: {} is not only vertical'.format(crs_vertical_id))
             return str_error
+        if not cd.EPSG_STRING_PREFIX in crs_vertical_id and not cd.EPSG_DB_LVCRS_TAG in crs_vertical_id:
+            str_error = ('Vertical CRS must be contains as authorization name {} or {}.'
+                         .format(cd.EPSG_STRING_PREFIX, cd.EPSG_DB_LVCRS_TAG))
+            return str_error
+        crs_vertical_auth = None
+        if cd.EPSG_STRING_PREFIX in crs_vertical_id:
+            crs_vertical_auth = cd.EPSG_STRING_PREFIX
+        else:
+            crs_vertical_auth = cd.EPSG_DB_LVCRS_PREFIX
+        crs_vertical_code = crs_vertical_id.replace(crs_vertical_auth, '')
+        crs_vertical_auth = crs_vertical_auth.replace(':', '')
+        try:
+            crs_vertical_code = int(crs_vertical_code)
+        except:
+            str_error = ('Invalid Vertical CRS id: {}.'.format(crs_vertical_id))
+            return str_error
+        if not self.epsg_version in cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version:
+            str_error = ('There are no SQL to get Geoid file for EPSG DB version: {}'.format(self.epsg_version))
+            return str_error
+        sql_get_geoid_file_name = cd.vertical_crs_sql_get_geoid_file_name_by_epsg_version[self.epsg_version]
         sql_get_geoid_file_name = sql_get_geoid_file_name.replace(cd.sql_get_geoid_file_name_crs_auth_tag,
                                                                   crs_vertical_auth)
         sql_get_geoid_file_name = sql_get_geoid_file_name.replace(cd.sql_get_geoid_file_name_crs_code_tag,
@@ -2125,7 +2123,7 @@ class CRSsTools:
         geoid_size_sc = abs(geoid_geotransform[5])
         geoid_grid_size = abs(geoid_size_fc)
         if (abs(geoid_size_sc) > geoid_grid_size):
-            geoid_grid_size = abs(self.size_sc)
+            geoid_grid_size = abs(geoid_size_sc)
         if geoid_geotransform[2] == 0 and geoid_geotransform[4] == 0:
             geoid_nw_fc = geoid_geotransform[0]
             geoid_nw_sc = geoid_geotransform[3]
